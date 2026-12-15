@@ -1,0 +1,930 @@
+<!doctype html>
+<!-- Sillage design reminder: soft stone canvas, crisp white panels, restrained 5–10px rounding, and strong black typography while preserving the existing Flask recommendation flow. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>{{ title }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  @font-face{ font-family:'Pretendard'; font-weight:100; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Thin.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:200; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-ExtraLight.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:300; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Light.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:400; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Regular.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:500; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Medium.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:600; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-SemiBold.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:700; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Bold.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:800; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-ExtraBold.woff2') format('woff2'); }
+  @font-face{ font-family:'Pretendard'; font-weight:900; font-style:normal; font-display:swap;
+    src:url('/fonts/Pretendard-Black.woff2') format('woff2'); }
+
+  :root{
+    --bg:#f5ede4; --surface:#ffffff; --surface-alt:#efe4d6; --border:#ddccb8;
+    --ink:#3a2a30; --muted:#8a767c; --brand:#6d2e46; --gold:#c9a66b;
+    --font-ui:'Pretendard', ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#211a1d; --surface:#2b2226; --surface-alt:#332830; --border:#4a3a40;
+      --ink:#f1e6e2; --muted:#b49aa0; --brand:#e0a1b8; --gold:#d8b988;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--font-ui); font-weight:400;
+    padding:clamp(18px,4vw,48px); display:flex; justify-content:center;
+  }
+  .page{ width:100%; max-width:900px; }
+  .eyebrow{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--brand); font-weight:700; margin:0 0 8px; }
+  h1{ font-family:var(--font-ui); font-weight:800; font-size:clamp(22px,3vw,28px); margin:0 0 8px; text-wrap:balance; }
+  .lede{ color:var(--muted); font-size:13.5px; line-height:1.6; margin:0 0 22px; }
+
+  .tabs{ display:flex; gap:8px; margin-bottom:20px; }
+  .tab{
+    padding:9px 16px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--muted); font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .tab.active{ background:var(--brand); color:#fff; border-color:var(--brand); }
+
+  .panel{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:22px; }
+  .panel h2{ font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 14px; }
+
+  .search-wrap{ position:relative; }
+  input[type=text]{
+    width:100%; padding:11px 14px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg); color:var(--ink); font-size:14px;
+  }
+  input[type=text]:focus{ outline:2px solid var(--brand); outline-offset:1px; }
+  .suggestions{
+    position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:5;
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    max-height:260px; overflow:auto; display:none; box-shadow:0 6px 18px rgba(0,0,0,.12);
+  }
+  .suggestions.show{ display:block; }
+  .sugg-item{ padding:9px 14px; cursor:pointer; font-size:13.5px; }
+  .sugg-item:hover{ background:var(--surface-alt); }
+  .sugg-item .b{ color:var(--muted); font-size:12px; }
+
+  .chips-row{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .chip{
+    display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px;
+    background:var(--surface-alt); border:1px solid var(--border); font-size:12.5px;
+  }
+  .chip button{ border:none; background:none; color:var(--muted); cursor:pointer; font-size:13px; padding:0; }
+
+  .field-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-top:14px; }
+  .field label{ display:block; font-size:11.5px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em; }
+  select, .range-inputs{ width:100%; }
+  select{ padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--ink); font-size:13px; }
+  .range-inputs{ display:flex; align-items:center; gap:6px; }
+  .range-inputs input{ width:52px; padding:7px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--ink); text-align:center; }
+
+  /* 지속력/확산력 듀얼 슬라이더: range input 2개를 겹쳐서 각각 손잡이만 드래그되게 함 */
+  .dual-range{ position:relative; height:26px; width:100%; margin-top:4px; }
+  .dr-track{ position:absolute; top:50%; left:0; right:0; height:4px; background:var(--border); border-radius:2px; transform:translateY(-50%); }
+  .dr-fill{ position:absolute; top:50%; height:4px; background:var(--brand); border-radius:2px; transform:translateY(-50%); }
+  .dr-input{
+    position:absolute; top:0; left:0; width:100%; height:26px; margin:0;
+    background:transparent; -webkit-appearance:none; appearance:none; pointer-events:none;
+  }
+  .dr-input::-webkit-slider-runnable-track{ background:transparent; }
+  .dr-input::-moz-range-track{ background:transparent; }
+  .dr-input::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; pointer-events:auto;
+    width:16px; height:16px; border-radius:50%; background:var(--brand);
+    border:2px solid var(--bg); box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer;
+    margin-top:5px;
+  }
+  .dr-input::-moz-range-thumb{
+    pointer-events:auto; width:16px; height:16px; border-radius:50%; background:var(--brand);
+    border:2px solid var(--bg); box-shadow:0 1px 3px rgba(0,0,0,.35); cursor:pointer;
+  }
+  .dr-ticks{ display:flex; justify-content:space-between; margin-top:4px; padding:0 1px; font-size:11px; color:var(--muted); }
+  .dr-ticks span.active{ color:var(--ink); font-weight:700; }
+
+  .btn{
+    margin-top:16px; padding:11px 20px; border-radius:10px; border:none;
+    background:var(--brand); color:#fff; font-size:13.5px; font-weight:700; cursor:pointer;
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .pop-toggle{
+    display:flex; align-items:center; gap:7px; margin-top:12px; font-size:12.5px;
+    color:var(--muted); cursor:pointer; user-select:none;
+  }
+  .pop-toggle input{ width:14px; height:14px; accent-color:var(--brand); cursor:pointer; }
+  .badge.pop{ color:var(--gold); font-weight:700; }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:18px; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; border-top:3px solid var(--gold); }
+  .card.rank1{ border-top-color:var(--brand); }
+  .card .rank{ font-size:11px; color:var(--muted); font-weight:700; }
+  .card .name{ font-weight:700; font-size:14px; margin-top:2px; }
+  .card .brand{ color:var(--muted); font-size:12px; margin-top:1px; }
+  .card .meta{ margin-top:9px; display:flex; flex-wrap:wrap; gap:6px; }
+  .badge{ font-size:10.5px; padding:3px 8px; border-radius:999px; background:var(--surface-alt); color:var(--muted); border:1px solid var(--border); }
+  .badge.sim{ color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums; }
+
+  .legend{ display:flex; gap:16px; margin-bottom:12px; flex-wrap:wrap; }
+  .legend .item{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .legend .sw{ width:10px; height:10px; border-radius:3px; background:var(--c); }
+
+  .compare-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:14px 0 22px; }
+  .compare-cell{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:13px 15px; border-top:3px solid var(--gold); }
+  .compare-cell.origin{ border-top-color:var(--brand); }
+  .compare-cell .cc-name{ font-family:var(--font-ui); font-weight:700; font-size:14px; margin-bottom:10px; }
+  .cc-accord-row{ display:grid; grid-template-columns:74px 1fr; gap:8px; align-items:center; margin-bottom:6px; }
+  .cc-accord-row .label{ font-size:11px; text-align:right; color:var(--muted); }
+  .cc-accord-row .label[data-tip]{ cursor:help; }
+  .bar-track{ height:9px; }
+  .bar-fill{ height:100%; border-radius:0 4px 4px 0; min-width:3px; background:var(--brand); }
+  .bar-fill.empty{ background:var(--border); width:6px !important; border-radius:4px; opacity:.5; }
+
+  .tier-title{ font-size:12px; font-weight:700; margin:14px 0 8px; display:flex; align-items:center; gap:8px; }
+  .tier-title .count{ background:var(--surface-alt); border:1px solid var(--border); border-radius:999px; font-size:10.5px; padding:1px 7px; color:var(--muted); font-weight:600; }
+  .chips-plain{ display:flex; flex-wrap:wrap; gap:7px; }
+  .chip-plain{ font-size:12px; padding:5px 10px; border-radius:8px; background:var(--surface-alt); border:1px solid var(--border); }
+  .chip-plain[data-tip]{ cursor:help; border-bottom-style:dashed; }
+  .chip-plain.all3{ border-color:var(--gold); }
+
+  /* 노트/어코드 커스텀 툴팁 (브라우저 기본 title 툴팁은 글자 크기 조절이 안 돼서 직접 구현) */
+  [data-tip]{ position:relative; }
+  [data-tip]::after{
+    content:attr(data-tip);
+    position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+    width:max-content; max-width:220px;
+    background:var(--ink); color:#fff; font-size:13.5px; line-height:1.45; font-weight:400;
+    padding:8px 12px; border-radius:8px; text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.18);
+    opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .12s ease;
+    z-index:80;
+  }
+  [data-tip]::before{
+    content:""; position:absolute; bottom:calc(100% + 3px); left:50%; transform:translateX(-50%);
+    border:5px solid transparent; border-top-color:var(--ink);
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s ease; z-index:80;
+  }
+  [data-tip]:hover::after, [data-tip]:hover::before{ opacity:1; visibility:visible; }
+
+  /* 선택한 향수 프로필 (추천 결과보다 먼저 노출) */
+  .subject{
+    margin-top:18px; padding:18px 20px; border-radius:14px;
+    background:var(--surface-alt); border:1px solid var(--border); border-left:4px solid var(--brand);
+  }
+  .subject .lead{ font-family:var(--font-ui); font-weight:700; font-size:17px; margin:0 0 2px; text-wrap:balance; }
+  .subject .lead b{ color:var(--brand); }
+  .subject .sub{ color:var(--muted); font-size:12.5px; margin:0 0 14px; }
+  .spec-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:10px; margin-bottom:4px; }
+  .spec{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px 10px; }
+  .spec .k{ font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .spec .v{ font-size:13.5px; font-weight:700; margin-top:3px; }
+  .spec .v small{ font-weight:400; color:var(--muted); font-size:11px; }
+  .meter{ display:inline-flex; gap:2px; margin-left:5px; vertical-align:1px; }
+  .meter i{ width:5px; height:5px; border-radius:50%; background:var(--border); }
+  .meter i.on{ background:var(--brand); }
+  .chip-plain.pos{ border-color:var(--gold); }
+  .note-row{ display:grid; grid-template-columns:64px 1fr; gap:10px; align-items:start; margin-bottom:7px; }
+  .note-row .pos{ font-size:11px; color:var(--muted); text-align:right; padding-top:6px; text-transform:uppercase; letter-spacing:.04em; }
+  .note-row .blank{ display:block; height:26px; border-bottom:1px dashed var(--border); opacity:.5; }
+
+  /* 카드 액션 (자세히 보기 / 구글 검색) */
+  .card-actions{ display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .card-actions .google-link{ margin-top:0; }
+  .link-btn{
+    display:inline-flex; align-items:center; gap:4px; font-size:11.5px; cursor:pointer;
+    color:var(--brand); border:1px solid var(--border); border-radius:8px;
+    padding:4px 9px; background:var(--surface-alt); font-family:inherit;
+  }
+  .link-btn:hover{ filter:brightness(1.05); }
+  .link-btn.on{ background:var(--brand); border-color:var(--brand); color:#fff; }
+  .card-actions .fav-btn.on{ background:#e0245e; border-color:#e0245e; color:#fff; }
+
+  /* 자세히 보기 패널 스택 (여러 개 동시 열람) */
+  .detail-stack{ display:flex; flex-direction:column; gap:12px; }
+  .detail-stack:not(:empty){ margin-top:14px; }
+  .subject.detail{ border-left-color:var(--gold); position:relative; }
+  .subject.detail .close-x{
+    position:absolute; top:12px; right:12px; cursor:pointer; font-size:13px; line-height:1;
+    color:var(--muted); background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:4px 8px; font-family:inherit;
+  }
+  .subject.detail .close-x:hover{ color:var(--ink); }
+
+  .hint{ font-size:12px; color:var(--muted); margin-top:6px; }
+  .radio-group{ display:flex; gap:10px; }
+  .radio-group label{ font-size:12.5px; display:flex; align-items:center; gap:5px; text-transform:none; color:var(--ink); }
+  .empty-state{ color:var(--muted); font-size:13px; padding:16px 0; }
+
+  .accord-group{ margin-bottom:16px; }
+  .group-toggle-all{
+    cursor:pointer; display:flex; align-items:center; gap:6px; user-select:none;
+    padding:4px 6px; border-radius:6px; margin:0 0 10px -6px;
+  }
+  .group-toggle-all:hover{ background:var(--surface-alt); }
+  .group-toggle-all .group-check{ font-size:13px; color:var(--muted); }
+  .group-toggle-all.all-on .group-check{ color:var(--brand); }
+  .group-toggle-all.all-on{ color:var(--brand); }
+  .select-all-hint{
+    font-size:10px; color:var(--muted); text-transform:none; letter-spacing:0;
+    border:1px solid var(--border); border-radius:999px; padding:1px 8px; margin-left:auto;
+  }
+  .accord-toggle{
+    font-size:12px; padding:6px 12px; border-radius:999px; cursor:pointer; user-select:none;
+    background:var(--surface-alt); border:1px solid var(--border); color:var(--ink);
+  }
+  .accord-toggle.on{ background:var(--brand); border-color:var(--brand); color:#fff; }
+
+  .google-link{
+    display:inline-flex; align-items:center; gap:4px; margin-top:8px; font-size:11.5px;
+    color:var(--brand); text-decoration:none; border:1px solid var(--border); border-radius:8px;
+    padding:4px 9px; background:var(--surface-alt);
+  }
+  .google-link:hover{ filter:brightness(1.05); }
+
+  /* Sillage: the production UI's final visual language. */
+  :root{ --bg:#f1f1ed; --surface:#ffffff; --surface-alt:#e7e7e1; --border:#b8b8b0; --ink:#0a0a0a; --muted:#4d4d49; --brand:#0a0a0a; --gold:#7d7d76; }
+  body{ min-height:100vh; padding:0 clamp(18px,3.1vw,48px); background:var(--bg); color:var(--ink); }
+  .page{ max-width:1500px; padding:0 0 48px; }
+  .sillage-header{ display:flex; align-items:center; height:56px; padding:0 14px; border:1px solid var(--border); border-radius:0 0 9px 9px; background:#fafaf7; }
+  .sillage-brand{ display:inline-flex; align-items:center; gap:8px; color:var(--ink); font-size:14px; font-weight:800; letter-spacing:-.035em; text-decoration:none; }
+  .sillage-brand-mark{ width:18px; height:18px; border-radius:50% 42% 52% 48%; background:var(--ink); transform:rotate(-18deg); position:relative; }
+  .sillage-brand-mark::after{ content:""; position:absolute; width:6px; height:6px; border-radius:50%; background:var(--bg); top:3px; left:4px; }
+  .sillage-nav{ display:flex; gap:17px; margin-left:auto; }.sillage-nav a{ color:var(--muted); font-size:10px; text-decoration:none; }.sillage-nav a:hover,.sillage-nav a.is-current{ color:var(--ink); }
+  .sillage-hero{ margin-top:10px; padding:22px 20px 24px; border:1px solid var(--border); border-radius:9px; background:#fafaf7; }
+  .sillage-hero h1{ font-family:var(--font-ui); font-size:clamp(56px,calc(8.6vw - 2px),130px); font-weight:500; line-height:.92; letter-spacing:-.045em; margin:0 0 16px; }
+  .sillage-dictionary{ display:block; }
+  .dictionary-meta{ margin:0; color:var(--ink); font-family:Georgia,serif; font-size:18px; letter-spacing:-.015em; }
+  .dictionary-meta .part-of-speech{ margin-left:9px; color:#414141; font-family:var(--font-ui); font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:lowercase; }
+  .dictionary-rule{ width:min(250px,100%); height:1px; margin:12px 0 14px; background:var(--ink); }
+  .dictionary-definition{ margin:0; color:#202020; font-size:clamp(14px,1.68vw,17px); font-weight:500; line-height:1.62; }
+  .dictionary-definition .definition-line{ display:block; }
+  .home-cards{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding-top:14px; }
+  .home-card{ display:block; min-width:0; padding:0; overflow:hidden; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }
+  .home-card:hover{ transform:translateY(-2px); box-shadow:0 8px 18px rgba(0,0,0,.07); }
+  .home-card img{ display:block; width:100%; aspect-ratio:5 / 4; object-fit:cover; filter:saturate(.96); transition:transform .25s ease; }
+  .home-card:hover img{ transform:scale(1.018); }
+  .home-card-top{ position:relative; overflow:hidden; }
+  .home-card-no{ position:absolute; top:10px; left:10px; padding:4px 6px; background:var(--bg); font-size:11px; font-weight:800; }
+  .home-card-copy{ padding:13px 14px 16px; }
+  .home-card-copy .k{ color:#363636; font-size:12px; font-weight:800; letter-spacing:.08em; }
+  .home-card-copy strong{ display:block; margin-top:7px; font-size:22px; letter-spacing:-.055em; }
+  .home-card-copy span{ display:block; margin-top:8px; color:#303030; font-size:15px; font-weight:500; line-height:1.55; }
+  /* 홈은 탐색 도구가 아닌 표지: 패널을 빼고 사진·여백·얇은 규칙선으로 구성한다. */
+  body.is-home .sillage-header{ padding:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; }
+  body.is-home .sillage-hero{ margin-top:0; padding:28px 0 30px; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; }
+  body.is-home .home-cards{ gap:9px; padding-top:20px; }
+  body.is-home .home-card{ overflow:visible; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; box-shadow:none; }
+  body.is-home .home-card:hover{ transform:none; box-shadow:none; }
+  body.is-home .home-card-top{ border-radius:0; }
+  body.is-home .home-card-copy{ padding:13px 2px 18px; }
+  .route-intro{ display:none; grid-template-columns:56px minmax(0,1fr) 210px; gap:22px; align-items:end; min-height:184px; margin-top:16px; padding:32px 24px 28px; border:1px solid var(--border); border-radius:9px; background-position:center; background-size:cover; }.route-intro.is-visible{ display:grid; }.route-index{ align-self:start; padding-top:6px; color:var(--route-accent,#0a0a0a); font-size:11px; font-weight:800; }.route-title-row{ display:flex; align-items:baseline; gap:15px; min-width:0; }.route-intro h1{ margin:0; color:#111; font-family:var(--font-ui); font-size:clamp(42px,5.4vw,78px); font-weight:500; line-height:.92; letter-spacing:-.045em; white-space:nowrap; }.route-korean{ margin:0; padding-left:13px; border-left:1px solid rgba(10,10,10,.42); color:#222; font-size:14px; font-weight:700; line-height:1.35; white-space:nowrap; }.route-intro .route-copy{ margin:0; color:#20201d; font-size:14px; font-weight:600; line-height:1.64; }.route-copy .route-copy-line{ display:block; }
+  .panel{ margin:16px 0; padding:24px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
+  .panel h2{ color:var(--ink); font-size:11px; font-weight:800; letter-spacing:.1em; margin:0 0 14px; }
+  .panel h2::before{ content:"01"; margin-right:9px; color:var(--muted); }
+  .panel h2[style]{ margin-top:28px !important; }
+  .search-wrap{ max-width:720px; padding:0 14px; border:1px solid #999990; border-radius:6px; background:#fafaf7; }.search-wrap input[type=text]{ border:0; border-radius:0; padding:14px 0; background:transparent; color:var(--ink); font-size:16px; }
+  input[type=text]:focus{ outline:0; border-color:var(--ink); }.suggestions{ border:1px solid #999990; border-radius:6px; box-shadow:0 8px 18px rgba(0,0,0,.08); }.sugg-item:hover{ background:var(--surface-alt); }
+  .btn{ margin-top:14px; padding:11px 16px; border:1px solid var(--route-accent,var(--ink)); border-radius:5px; background:var(--route-accent,var(--ink)); font-size:13px; }.btn:hover{ filter:none; background:color-mix(in srgb,var(--route-accent,var(--ink)) 84%,black); }
+  .chips-row,.chips-plain{ gap:7px; }.chip,.chip-plain,.accord-toggle,.badge{ border:1px solid #bdbdb5; border-radius:5px; background:#f7f7f3; }.chip{ padding:6px 8px; }.accord-toggle{ padding:7px 9px; }.accord-toggle.on{ background:var(--ink); border-color:var(--ink); }.field-row{ gap:18px; }.field label{ color:var(--muted); font-weight:700; }.field select,.range-inputs input{ border:1px solid #a8a8a0; border-radius:5px; background:#fafaf7; }.btn:disabled{ background:#aaa; }
+  .subject{ margin-top:22px; padding:20px; border:1px solid var(--border); border-left:4px solid var(--route-accent,var(--ink)); border-radius:7px; background:#f5f5f1; }.subject .lead{ font-size:20px; }.subject .lead b{ color:var(--route-accent,var(--ink)); }.spec{ border:1px solid #cbcbc3; border-radius:5px; background:var(--surface); }.cards{ grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }.card{ border:1px solid var(--border); border-top:3px solid var(--route-accent,var(--ink)); border-radius:7px; padding:16px; background:var(--surface); }.card.rank1{ border-top-color:var(--route-accent,var(--ink)); }.card .rank{ color:var(--route-accent,var(--ink)); font-size:11px; letter-spacing:.06em; }.card .name{ font-size:20px; letter-spacing:-.055em; }.card .brand{ font-size:13px; }.card-actions .link-btn,.google-link{ border:1px solid #999990; border-radius:5px; background:#f7f7f3; color:var(--route-accent,var(--ink)); }.compare-grid{ grid-template-columns:minmax(165px,.62fr) repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:10px; margin:18px 0 26px; }.compare-cell{ border:1px solid var(--border); border-top:3px solid var(--route-accent,var(--ink)); border-radius:7px; padding:14px; background:var(--surface); }.compare-cell.origin{ grid-column:1; grid-row:1 / span 2; align-self:center; display:block; padding:13px; border-top-color:var(--route-accent,var(--ink)); background:var(--route-tint,#f5f5f1); box-shadow:none; }.compare-cell.origin .cc-name{ font-size:14px; margin-bottom:11px; }.compare-cell.origin .cc-accord-row{ grid-template-columns:62px 1fr; gap:7px; margin-bottom:6px; }.compare-cell.origin .cc-accord-row .label{ font-size:10px; }.compare-cell .cc-name{ font-size:16px; line-height:1.25; margin-bottom:14px; }.cc-accord-row{ grid-template-columns:82px 1fr; gap:10px; align-items:center; margin-bottom:8px; }.cc-accord-row .label{ display:flex; align-items:center; justify-content:flex-end; gap:5px; font-size:11px; font-weight:700; letter-spacing:.02em; }.accord-color-dot{ width:6px; height:6px; flex:0 0 6px; border-radius:50%; background:var(--accord-color,var(--route-accent)); }.bar-track{ height:8px; border-radius:4px; background:#e7e7e1; overflow:hidden; }.bar-fill{ border-radius:4px; background:var(--accord-color,var(--route-accent)); }.tier-title{ font-size:13px; margin:18px 0 10px; }.tier-title .count{ border-radius:5px; }.chip-plain{ font-size:12px; padding:6px 9px; }.detail-stack{ gap:16px; }.subject.detail{ border-left:4px solid var(--route-accent,var(--ink)); border-top:1px solid var(--border); }.subject.detail .close-x{ border-radius:5px; }.saved-panel{ display:grid; grid-template-columns:minmax(240px,.9fr) 1.1fr; gap:12px; margin-top:8px; }.saved-panel img{ width:100%; aspect-ratio:5/4; object-fit:cover; border:1px solid var(--border); border-radius:7px; }.saved-copy{ display:flex; min-height:100%; flex-direction:column; justify-content:flex-end; padding:24px; border:1px solid var(--border); border-radius:7px; background:var(--surface-alt); }.saved-copy .num{ margin-bottom:auto; font-size:11px; color:var(--route-accent,var(--ink)); }.saved-copy strong{ font-size:21px; letter-spacing:-.06em; }.saved-copy p{ max-width:320px; color:var(--muted); font-size:13px; line-height:1.6; }.saved-copy a{ width:max-content; padding:0 0 4px; border-bottom:1px solid var(--route-accent,var(--ink)); background:transparent; color:var(--route-accent,var(--ink)); font-family:inherit; font-size:12px; text-decoration:none; }#viz3d{ border:1px solid var(--border); border-radius:7px; background:var(--surface); }
+  /* 원본은 일반 카드와 같은 크기로, 두 비교 행 사이의 왼쪽 중앙에만 배치한다. */
+  .compare-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,auto); }
+  .compare-cell.origin{ grid-column:1; grid-row:1 / span 2; align-self:center; display:block; padding:14px; }
+  .compare-cell.origin .cc-name{ font-size:16px; margin-bottom:14px; }
+  .compare-cell.origin .cc-accord-row{ grid-template-columns:82px 1fr; gap:10px; margin-bottom:8px; }
+  .compare-cell.origin .cc-accord-row .label{ font-size:11px; }
+  body[data-route="item"]{ --route-accent:#31434a; --route-tint:#e9eef0; }body[data-route="profile"]{ --route-accent:#514237; --route-tint:#f0ece6; }body[data-route="saved"]{ --route-accent:#43513b; --route-tint:#edf0e8; }body[data-route="item"] .sillage-nav a.is-current,body[data-route="profile"] .sillage-nav a.is-current,body[data-route="saved"] .sillage-nav a.is-current{ color:var(--route-accent); }
+  body[data-route="item"] .route-intro{ background-image:linear-gradient(90deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 52%,rgba(255,255,255,.22) 100%),url('/assets/sillage-candle-stair-4x.jpg'); }body[data-route="profile"] .route-intro{ background-image:linear-gradient(90deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 52%,rgba(255,255,255,.22) 100%),url('/assets/sillage-shell-statue-4x.jpg'); }body[data-route="saved"] .route-intro{ background-image:linear-gradient(90deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 52%,rgba(255,255,255,.22) 100%),url('/assets/sillage-garden-statue-4x.jpg'); }
+  body[data-route] .panel{ background:rgba(255,255,255,.84); border-color:color-mix(in srgb,var(--route-accent) 30%,#deded7); }
+  /* 하위 페이지 사진은 제목 박스에 갇히지 않고 화면 바깥 여백까지 이어진다. */
+  body[data-route]{ background-attachment:fixed; background-position:center; background-size:cover; }
+  body[data-route="item"]{ background-image:linear-gradient(rgba(244,247,244,.38),rgba(244,247,244,.38)),url('/assets/sillage-candle-stair-4x.jpg'); }
+  body[data-route="profile"]{ background-image:linear-gradient(rgba(250,248,241,.38),rgba(250,248,241,.38)),url('/assets/sillage-shell-statue-4x.jpg'); }
+  body[data-route="saved"]{ background-image:linear-gradient(rgba(247,244,239,.38),rgba(247,244,239,.38)),url('/assets/sillage-garden-statue-4x.jpg'); }
+  body[data-route] .sillage-header{ background:rgba(250,250,247,.72); backdrop-filter:blur(4px); }
+  body[data-route] .route-intro{ background-image:none; background-color:rgba(255,255,255,.84); backdrop-filter:blur(4px); }
+  body[data-route] .panel{ background:rgba(255,255,255,.84); backdrop-filter:blur(3px); }
+  @media (max-width:700px){ body{ padding:0 18px; }.sillage-header{ height:50px; padding:0 10px; border-radius:0 0 7px 7px; }.sillage-nav{ gap:11px; }.sillage-nav a{ font-size:10px; }.sillage-hero{ padding:20px 14px; border-radius:7px; }.sillage-hero h1{ font-size:58px; }.dictionary-meta{ font-size:17px; }.dictionary-rule{ width:180px; margin:10px 0 13px; }.dictionary-definition{ font-size:16px; line-height:1.58; }.home-cards{ grid-template-columns:1fr; gap:15px; }.home-card-copy .k{ font-size:12px; }.home-card-copy strong{ font-size:23px; }.home-card-copy span{ font-size:15px; line-height:1.58; }body.is-home .sillage-header{ padding:0; border-radius:0; }body.is-home .sillage-hero{ padding:24px 0 28px; border-radius:0; }body.is-home .home-cards{ gap:16px; padding-top:20px; }body.is-home .home-card-copy{ padding:13px 2px 18px; }.route-intro{ grid-template-columns:36px 1fr; gap:10px; padding:24px 16px 22px; border-radius:7px; }.route-title-row{ display:block; }.route-intro h1{ font-size:clamp(32px,10vw,44px); white-space:normal; }.route-korean{ margin-top:7px; padding-left:0; border-left:0; color:var(--route-accent,var(--ink)); font-size:13px; }.route-intro .route-copy{ grid-column:2; margin-top:6px; font-size:13px; }.panel{ padding:20px 16px 24px; border-radius:7px; }.field-row{ grid-template-columns:1fr 1fr; }.compare-grid{ grid-template-columns:1fr; grid-template-rows:none; }.compare-cell.origin{ grid-column:auto; grid-row:auto; display:block; }.saved-panel{ grid-template-columns:1fr; }.saved-copy{ min-height:220px; border-radius:7px; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="sillage-header">
+    <a class="sillage-brand" href="/"><span class="sillage-brand-mark"></span>Sillage.</a>
+    <nav class="sillage-nav" aria-label="주요 메뉴"><a href="/similar" data-nav="item">유사 향수</a><a href="/character" data-nav="profile">특징으로 찾기</a><a href="/favorites" data-nav="saved">즐겨찾기</a></nav>
+  </header>
+  <section class="sillage-hero">
+    <h1>Sillage.</h1>
+    <div class="sillage-dictionary" aria-label="Sillage의 뜻">
+      <div>
+        <p class="dictionary-meta"><span lang="fr">[si.jaʒ]</span><span class="part-of-speech">noun</span></p>
+        <div class="dictionary-rule" aria-hidden="true"></div>
+        <p class="dictionary-definition"><span class="definition-line">향수를 피부에 뿌렸을 때 남는 향의 흔적을 의미합니다. 프랑스어로 ‘흔적’을 뜻하는 단어에서 유래했으며,</span><span class="definition-line">향수가 착용자의 움직임에 따라 퍼져나가는 현상을 가장 잘 설명해 줍니다.</span></p>
+      </div>
+    </div>
+    <div class="home-cards">
+      <a class="home-card" href="/similar"><div class="home-card-top"><img src="/assets/sillage-home-statue-4x.jpg" alt="사용자가 촬영한 물 위 조각상과 향수 보틀" /><span class="home-card-no">01</span></div><div class="home-card-copy"><span class="k">SIMILAR SCENT</span><strong>유사 향수 찾기</strong><span>좋아하는 한 병에서 가까운 향의 결을 찾아보세요.</span></div></a>
+      <a class="home-card" href="/character"><div class="home-card-top"><img src="/assets/sillage-home-citrus-4x.jpg" alt="사용자가 촬영한 레몬과 잎이 담긴 검은 화병" /><span class="home-card-no">02</span></div><div class="home-card-copy"><span class="k">BY CHARACTER</span><strong>특징으로 찾기</strong><span>계절, 분위기, 향조를 조합해 나만의 향을 찾습니다.</span></div></a>
+      <a class="home-card" href="/favorites"><div class="home-card-top"><img src="/assets/sillage-home-shelf-4x.jpg" alt="사용자가 촬영한 향초와 오브제가 놓인 나무 선반" /><span class="home-card-no">03</span></div><div class="home-card-copy"><span class="k">SAVED SCENTS</span><strong>즐겨찾기한 향수</strong><span>저장해 둔 향의 목록에서 다음 취향을 이어가세요.</span></div></a>
+    </div>
+  </section>
+
+  <section class="route-intro" data-route-intro="item"><span class="route-index">01</span><div class="route-title-row"><h1>Similar scents</h1><p class="route-korean">유사 향수 찾기</p></div><p class="route-copy"><span class="route-copy-line">좋아하는 한 병을 기준으로</span><span class="route-copy-line">비슷한 향수를 찾아보세요.</span></p></section>
+  <section class="route-intro" data-route-intro="profile"><span class="route-index">02</span><div class="route-title-row"><h1>By character</h1><p class="route-korean">특징으로 찾기</p></div><p class="route-copy"><span class="route-copy-line">좋아하는 향, 계절, 시간을 조합해</span><span class="route-copy-line">원하는 분위기의 향을 찾습니다.</span></p></section>
+  <section class="route-intro" data-route-intro="saved"><span class="route-index">03</span><div class="route-title-row"><h1>Saved scents</h1><p class="route-korean">즐겨찾기한 향수</p></div><p class="route-copy"><span class="route-copy-line">마음에 남은 향을 저장해</span><span class="route-copy-line">다음 탐색의 기준으로 이어가세요.</span></p></section>
+
+  <!-- ITEM MODE -->
+  <div id="itemPanel" class="panel">
+    <h2>향수 검색</h2>
+    <div class="search-wrap">
+      <input type="text" id="itemSearch" placeholder="향수명 또는 브랜드 입력 (예: Tam Dao, English Pear)" autocomplete="off" />
+      <div class="suggestions" id="itemSuggest"></div>
+    </div>
+    <label class="pop-toggle"><input type="checkbox" id="itemPopToggle" /> 대중성 고려 (유명한 향수 우선)</label>
+    <button class="btn" id="itemGoBtn" disabled>추천받기</button>
+    <div id="itemResults"></div>
+    <div id="viz3dWrap" style="display:none">
+      <h2 style="margin:22px 0 12px">3D 공간에서 보기</h2>
+      <div class="legend">
+        <div class="item"><span class="sw" style="--c:var(--gold)"></span>입력 향수</div>
+        <div class="item"><span class="sw" style="--c:#d64545"></span>추천 top-5</div>
+        <div class="item"><span class="sw" style="--c:var(--muted)"></span>다른 향수 (샘플)</div>
+      </div>
+      <div id="viz3d" style="height:440px"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE MODE -->
+  <div id="profilePanel" class="panel" style="display:none">
+    <h2>좋아하는 향수 (최대 3개)</h2>
+    <div class="search-wrap">
+      <input type="text" id="profSearch" placeholder="향수명 또는 브랜드 입력" autocomplete="off" />
+      <div class="suggestions" id="profSuggest"></div>
+    </div>
+    <div class="chips-row" id="likedChips"></div>
+    <p class="hint">향수를 안 골라도 아래 향 계열(accord)만으로도 검색할 수 있어요.</p>
+
+    <h2 style="margin-top:20px">선호 향 계열 (accord, 복수선택)</h2>
+    <div class="chips-plain" id="accordChoices"></div>
+
+    <h2 style="margin-top:20px">선호 조건</h2>
+    <div class="field-row">
+      <div class="field">
+        <label>지속력 (1~5)</label>
+        <div class="dual-range" id="longRange">
+          <div class="dr-track"><div class="dr-fill"></div></div>
+          <input type="range" class="dr-input dr-lo" min="1" max="5" step="1" value="1" />
+          <input type="range" class="dr-input dr-hi" min="1" max="5" step="1" value="5" />
+        </div>
+        <div class="dr-ticks"></div>
+      </div>
+      <div class="field">
+        <label>확산력/잔향 (1~4)</label>
+        <div class="dual-range" id="sillRange">
+          <div class="dr-track"><div class="dr-fill"></div></div>
+          <input type="range" class="dr-input dr-lo" min="1" max="4" step="1" value="1" />
+          <input type="range" class="dr-input dr-hi" min="1" max="4" step="1" value="4" />
+        </div>
+        <div class="dr-ticks"></div>
+      </div>
+      <div class="field">
+        <label>낮/밤</label>
+        <select id="daynight">
+          <option value="">전체</option>
+          <option value="1">낮</option>
+          <option value="2">밤</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>계절</label>
+        <select id="season">
+          <option value="">전체</option>
+          <option value="spring">봄</option>
+          <option value="summer">여름</option>
+          <option value="autumn">가을</option>
+          <option value="winter">겨울</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>성별 무드</label>
+        <select id="gender">
+          <option value="">전체</option>
+          <option value="women">여성적</option>
+          <option value="men">남성적</option>
+          <option value="women,men">유니섹스</option>
+        </select>
+      </div>
+    </div>
+    <label class="pop-toggle"><input type="checkbox" id="profPopToggle" /> 대중성 고려 (유명한 향수 우선)</label>
+    <button class="btn" id="profGoBtn" disabled>추천받기</button>
+    <div id="profResults"></div>
+  </div>
+
+  <div id="savedPanel" class="panel" style="display:none">
+    <h2>즐겨찾기한 향수</h2>
+    <div class="saved-panel">
+      <img src="/assets/sillage-citrus.png" alt="사용자가 촬영한 레몬과 잎이 담긴 검은 화병" />
+      <div class="saved-copy"><span class="num">00</span><strong>아직 저장한 향수가 없습니다.</strong><p>유사 향수 찾기에서 마음에 드는 향을 저장하면 이곳에서 다시 비교할 수 있습니다.</p><a href="/similar">유사 향수 찾기</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NOTE_DESC = {{ note_descriptions | tojson }};
+function noteTitleAttr(name){
+  const desc = NOTE_DESC[String(name || "").trim().toLowerCase()];
+  return desc ? ` data-tip="${desc.replace(/"/g, "&quot;")}"` : "";
+}
+
+const ACCORD_DESC = {{ accord_descriptions | tojson }};
+function accordTitleAttr(name){
+  const desc = ACCORD_DESC[name] ?? ACCORD_DESC[String(name || "").trim().toLowerCase()];
+  return desc ? ` data-tip="${desc.replace(/"/g, "&quot;")}"` : "";
+}
+
+function widthFromRank(r){ return r == null ? null : Math.max(100 - (r-1)*16, 14); }
+
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+
+function setupAutocomplete(inputEl, suggestEl, onPick){
+  const run = debounce(async () => {
+    const q = inputEl.value.trim();
+    if (q.length < 2){ suggestEl.classList.remove("show"); return; }
+    const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(q)}`);
+    const items = await res.json();
+    if (!items.length){ suggestEl.classList.remove("show"); return; }
+    suggestEl.innerHTML = items.map(it =>
+      `<div class="sugg-item" data-id="${it.id}" data-title="${it.title.replace(/"/g,'&quot;')}" data-brand="${it.brand.replace(/"/g,'&quot;')}">
+        ${it.title} <span class="b">· ${it.brand}</span>
+      </div>`
+    ).join("");
+    suggestEl.classList.add("show");
+  }, 200);
+  inputEl.addEventListener("input", run);
+  suggestEl.addEventListener("click", e => {
+    const item = e.target.closest(".sugg-item");
+    if (!item) return;
+    onPick({ id: parseInt(item.dataset.id), title: item.dataset.title, brand: item.dataset.brand });
+    suggestEl.classList.remove("show");
+  });
+  document.addEventListener("click", e => {
+    if (!suggestEl.contains(e.target) && e.target !== inputEl) suggestEl.classList.remove("show");
+  });
+}
+
+// ---- Sillage page routes ----
+const requestedPage = new URLSearchParams(location.search).get("page");
+const routeMode = requestedPage || "{{ page }}";
+document.body.classList.toggle("is-home", routeMode === "home");
+document.body.dataset.route = routeMode;
+document.querySelector(".sillage-hero").style.display = routeMode === "home" ? "" : "none";
+document.querySelectorAll("[data-route-intro]").forEach(el => el.classList.toggle("is-visible", el.dataset.routeIntro === routeMode));
+document.getElementById("itemPanel").style.display = routeMode === "item" ? "" : "none";
+document.getElementById("profilePanel").style.display = routeMode === "profile" ? "" : "none";
+document.getElementById("savedPanel").style.display = routeMode === "saved" ? "" : "none";
+document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("is-current", el.dataset.nav === routeMode));
+
+function naverShopLink(title, brand){
+  const q = encodeURIComponent(`${brand} ${title}`);
+  return `<a class="google-link" href="https://search.shopping.naver.com/search/all?query=${q}" target="_blank" rel="noopener">🔎 네이버쇼핑에서 검색</a>`;
+}
+
+// ---- ITEM MODE ----
+let selectedItem = null;
+setupAutocomplete(document.getElementById("itemSearch"), document.getElementById("itemSuggest"), (p) => {
+  selectedItem = p;
+  document.getElementById("itemSearch").value = `${p.title} (${p.brand})`;
+  document.getElementById("itemGoBtn").disabled = false;
+});
+
+document.getElementById("itemGoBtn").addEventListener("click", async () => {
+  if (!selectedItem) return;
+  const pop = document.getElementById("itemPopToggle").checked ? "&popularity=1" : "";
+  const res = await fetch(`/api/item?id=${selectedItem.id}&n=5${pop}`);
+  const data = await res.json();
+  renderItemResults(data);
+  renderViz3d(data.coords3d);
+});
+
+let bgPointsPromise = null;
+async function renderViz3d(coords3d){
+  if (!coords3d || !coords3d.input) return;
+  if (!bgPointsPromise) bgPointsPromise = fetch("/api/background3d").then(r => r.json());
+  const bg = await bgPointsPromise;
+
+  const axis = (pts, i) => pts.map(p => p[i]);
+  const traces = [
+    { type:"scatter3d", mode:"markers", name:"다른 향수",
+      x:axis(bg,0), y:axis(bg,1), z:axis(bg,2),
+      marker:{ size:2, color:"#8a767c", opacity:0.25 } },
+    { type:"scatter3d", mode:"markers", name:"추천 top-5",
+      x:axis(coords3d.results,0), y:axis(coords3d.results,1), z:axis(coords3d.results,2),
+      marker:{ size:6, color:"#d64545" } },
+    { type:"scatter3d", mode:"markers", name:"입력 향수",
+      x:[coords3d.input[0]], y:[coords3d.input[1]], z:[coords3d.input[2]],
+      marker:{ size:9, color:"#c9a66b" } },
+  ];
+  document.getElementById("viz3dWrap").style.display = "";
+  Plotly.newPlot("viz3d", traces, {
+    margin:{l:0,r:0,t:0,b:0},
+    showlegend:false,
+    scene:{ xaxis:{title:"pc1"}, yaxis:{title:"pc2"}, zaxis:{title:"pc3"} },
+  }, { responsive:true });
+}
+
+const GENDER_KR  = { "women":"여성적", "men":"남성적", "women,men":"유니섹스" };
+const SEASON_KR  = { spring:"봄", summer:"여름", autumn:"가을", winter:"겨울" };
+const DAYNIGHT_KR = { 1:"낮", 2:"밤" };
+
+function meter(value, max){
+  if (value == null) return "";
+  let dots = "";
+  for (let i = 1; i <= max; i++) dots += `<i class="${i <= value ? "on" : ""}"></i>`;
+  return `<span class="meter">${dots}</span>`;
+}
+
+function spec(label, value, extra=""){
+  return `<div class="spec"><div class="k">${label}</div>
+    <div class="v">${value ?? "—"}${extra}</div></div>`;
+}
+
+function subjectHtml(p, opts = {}){
+  detailCache[p.id] = p;                      // 즐겨찾기 토글이 참조할 수 있도록 보관
+  const { heading = "선택한 향수", detail = false } = opts;
+  const specs = [
+    spec("지속력", p.longevity != null ? `${p.longevity}<small>/5</small>` : null, meter(p.longevity, 5)),
+    spec("확산력", p.sillage   != null ? `${p.sillage}<small>/4</small>`   : null, meter(p.sillage, 4)),
+    spec("어울리는 계절", SEASON_KR[p.season] ?? null),
+    spec("낮 / 밤", DAYNIGHT_KR[p.daynight] ?? null),
+    spec("성별 무드", GENDER_KR[p.gender] ?? p.gender),
+    spec("대중성 (인지도)", p.popularity != null ? p.popularity.toFixed(2) : null),
+  ].join("");
+
+  const accords = p.accords?.length
+    ? `<p class="tier-title">향 계열 (accord) <span class="count">${p.accords.length}</span></p>
+       <div class="chips-plain">${p.accords.map(a => `<span class="chip-plain pos"${accordTitleAttr(a)}>${a}</span>`).join("")}</div>`
+    : "";
+
+  // 노트 텍스트는 perfume.csv 원본 기준이라 결측이면 빈칸. (KNN 대치는 숫자 행렬에만 적용돼
+  // 유사도 계산에는 반영되지만, 표시할 노트 '이름'은 존재하지 않는다.)
+  const noteRows = ["top","middle","base"].map(pos => {
+    const arr = p.notes?.[pos] ?? [];
+    const body = arr.length
+      ? `<div class="chips-plain">${arr.map(n => `<span class="chip-plain"${noteTitleAttr(n)}>${n}</span>`).join("")}</div>`
+      : `<span class="blank"></span>`;
+    return `<div class="note-row"><div class="pos">${pos}</div><div>${body}</div></div>`;
+  }).join("");
+
+  return `
+    <div class="subject${detail ? " detail" : ""}"${detail ? ` data-detail-panel="${p.id}"` : ""}>
+      ${detail ? `<button class="close-x" data-close="${p.id}">✕ 닫기</button>` : ""}
+      <h2>${heading}</h2>
+      <p class="lead"><b>${p.title}</b> 향수에 대한 정보입니다.</p>
+      <p class="sub">${p.brand_kr ? p.brand_kr + " · " : ""}${p.brand}${p.cluster ? " · " + p.cluster : ""}${
+        p.sim != null ? ` · 유사도 ${p.sim.toFixed(3)}` : ""}</p>
+      <div class="spec-grid">${specs}</div>
+      ${accords}
+      <p class="tier-title">노트 (시간에 따른 전개)</p>
+      ${noteRows}
+      <div class="card-actions">
+        ${favBtnHtml(p.id)}
+        ${naverShopLink(p.title, p.brand)}
+      </div>
+    </div>`;
+}
+
+// ---- 자세히 보기: 카드에서 펼친 프로필을 여러 개 동시에 유지 ----
+const detailCache = {};
+
+// ---- 즐겨찾기 (localStorage) ----
+const FAVORITES_KEY = "sillage_favorites";
+function getFavorites(){
+  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; }
+  catch { return []; }
+}
+function setFavorites(list){ localStorage.setItem(FAVORITES_KEY, JSON.stringify(list)); }
+function isFavorite(id){ return getFavorites().some(f => f.id === id); }
+function toggleFavorite(item){
+  const list = getFavorites();
+  const idx = list.findIndex(f => f.id === item.id);
+  if (idx >= 0) list.splice(idx, 1); else list.push(item);
+  setFavorites(list);
+  return idx < 0; // true = 방금 추가됨, false = 방금 제거됨
+}
+function favBtnHtml(id){
+  const fav = isFavorite(id);
+  return `<button class="link-btn fav-btn ${fav ? "on" : ""}" data-fav="${id}">${fav ? "♥ 즐겨찾기됨" : "♡ 즐겨찾기"}</button>`;
+}
+
+function cardHtml(r, i, extraBadges = ""){
+  detailCache[r.id] = r;                      // 카드 렌더 시 프로필 보관 (추가 요청 불필요)
+  return `
+    <div class="card ${i === 0 ? "rank1" : ""}">
+      <div class="rank">#${i + 1}</div>
+      <div class="name">${r.title}</div>
+      <div class="brand">${r.brand_kr ? r.brand_kr + " · " : ""}${r.brand}</div>
+      <div class="meta">
+        <span class="badge sim">유사도 ${r.sim.toFixed(3)}</span>
+        ${r.popularity != null ? `<span class="badge pop">인지도 ${r.popularity.toFixed(2)}</span>` : ""}
+        <span class="badge">${r.cluster ?? ""}</span>
+        ${extraBadges}
+      </div>
+      <div class="card-actions">
+        ${favBtnHtml(r.id)}
+        <button class="link-btn" data-detail="${r.id}">📋 자세히 보기</button>
+        ${naverShopLink(r.title, r.brand)}
+      </div>
+    </div>`;
+}
+
+function renderFavorites(){
+  const panel = document.getElementById("savedPanel");
+  const list = getFavorites();
+  if (!list.length){
+    panel.innerHTML = `
+      <div class="saved-panel">
+        <div class="saved-copy"><span class="num">00</span><strong>아직 저장한 향수가 없습니다.</strong><p>유사 향수 찾기에서 마음에 드는 향을 저장하면 이곳에서 다시 비교할 수 있습니다.</p><a href="/similar">유사 향수 찾기</a></div>
+      </div>`;
+    return;
+  }
+  const cardsHtml = list.map((r, i) => cardHtml(r, i)).join("");
+  panel.innerHTML = `<p class="hint">저장한 향수 ${list.length}개</p><div class="cards">${cardsHtml}</div><div class="detail-stack"></div>`;
+}
+if (routeMode === "saved") renderFavorites();
+
+document.addEventListener("click", e => {
+  const favBtn = e.target.closest("[data-fav]");
+  if (favBtn){
+    const id = parseInt(favBtn.dataset.fav);
+    const item = detailCache[id];
+    if (item) toggleFavorite(item);
+    if (routeMode === "saved"){ renderFavorites(); return; }
+    const nowFav = isFavorite(id);
+    favBtn.classList.toggle("on", nowFav);
+    favBtn.textContent = nowFav ? "♥ 즐겨찾기됨" : "♡ 즐겨찾기";
+    return;
+  }
+
+  const closeBtn = e.target.closest("[data-close]");
+  if (closeBtn){
+    const id = closeBtn.dataset.close;
+    const panel = document.querySelector(`[data-detail-panel="${id}"]`);
+    const root = closeBtn.closest(".panel");
+    panel?.remove();
+    root?.querySelector(`[data-detail="${id}"]`)?.classList.remove("on");
+    return;
+  }
+
+  const btn = e.target.closest("[data-detail]");
+  if (!btn) return;
+  const id = btn.dataset.detail;
+  const stack = btn.closest(".panel").querySelector(".detail-stack");
+  if (!stack) return;
+
+  const open = stack.querySelector(`[data-detail-panel="${id}"]`);
+  if (open){                                   // 토글 — 이미 열려 있으면 닫기
+    open.remove();
+    btn.classList.remove("on");
+    return;
+  }
+  stack.insertAdjacentHTML("beforeend",
+    subjectHtml(detailCache[id], { heading: "자세히 보기", detail: true }));
+  btn.classList.add("on");
+  stack.lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+const ACCORD_COLORS = {
+  "woody":"#6f855c", "balsamic":"#9a6a50", "warm spicy":"#c66449", "powdery":"#a78fb5",
+  "aromatic":"#4b898d", "citrus":"#d3a537", "floral":"#c07999", "fresh spicy":"#718cbc",
+  "green":"#5f9d68", "amber":"#bd8243", "leather":"#7f6048", "smoky":"#686365",
+  "oud":"#6a4f45", "vanilla":"#c7a15a", "fruity":"#d77569", "musky":"#86939a",
+  "white floral":"#d8a6bc", "aquatic":"#5d9fb8", "earthy":"#927a5c", "sweet":"#ca7184"
+};
+const ACCORD_FALLBACKS = ["#668cb0", "#b56c55", "#7b9a6b", "#a781ac", "#b59749", "#5e9998", "#9d7b60"];
+function accordColor(name){
+  const key = String(name || "").trim().toLowerCase();
+  if (ACCORD_COLORS[key]) return ACCORD_COLORS[key];
+  const hash = [...key].reduce((total, char) => total + char.charCodeAt(0), 0);
+  return ACCORD_FALLBACKS[hash % ACCORD_FALLBACKS.length];
+}
+
+function renderItemResults(data){
+  const el = document.getElementById("itemResults");
+  const cardsHtml = data.results.map((r, i) => cardHtml(r, i)).join("");
+
+  const cmp = data.compare;
+  const names = cmp.names;
+
+  const gridCells = names.map((n, i) => {
+    const accords = cmp.perfumeAccords[i] || [];
+    const bars = accords.length
+      ? accords.map(({name, rank}) => {
+          const w = widthFromRank(rank);
+          const color = accordColor(name);
+          return `<div class="cc-accord-row" style="--accord-color:${color}"><div class="label"${accordTitleAttr(name)}><span class="accord-color-dot"></span>${name}</div><div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div></div>`;
+        }).join("")
+      : `<div class="hint">accord 정보 없음</div>`;
+    const tag = i === 0 ? "원본" : `#${i}`;
+    return `<div class="compare-cell ${i===0?'origin':''}">
+      <div class="cc-name">${tag} · ${n}</div>
+      ${bars}
+    </div>`;
+  });
+  const orderedGridCells = gridCells;
+
+  const all3 = cmp.notesSharedAll.map(n => `<span class="chip-plain all3"${noteTitleAttr(n)}>${n}</span>`).join("") || `<span class="hint">공유 노트 없음</span>`;
+
+  const partial = cmp.notesPartial || [];
+  const partialHtml = partial.length
+    ? partial.map(({note, members}) => `
+        <span class="chip-plain"${noteTitleAttr(note)}>${note} <span class="hint">(${members.map(m=>names[m]).join(" + ")})</span></span>`).join("")
+    : `<span class="hint">2개 이상 겹치는 노트 없음</span>`;
+
+  el.innerHTML = `
+    ${subjectHtml(data.input)}
+    <h2 style="margin:22px 0 12px">이 향수와 비슷한 향수 top-${data.results.length}</h2>
+    <div class="cards">${cardsHtml}</div>
+    <div class="detail-stack"></div>
+    <h2 style="margin:22px 0 12px">어코드 &amp; 노트 비교 (원본 · 1~${names.length-1}위)</h2>
+    <div class="compare-grid">${orderedGridCells.join("")}</div>
+    <p class="tier-title">🔗 ${names.length}개 모두 공유하는 노트 <span class="count">${cmp.notesSharedAll.length}</span></p>
+    <div class="chips-plain">${all3}</div>
+    <p class="tier-title" style="margin-top:16px">🔗 둘 이상이 공유하는 노트 <span class="count">${partial.length}</span></p>
+    <div class="chips-plain">${partialHtml}</div>
+  `;
+}
+
+// ---- 듀얼 슬라이더 (지속력/확산력 범위 선택) ----
+function setupDualRange(containerId){
+  const el = document.getElementById(containerId);
+  const field = el.closest(".field");
+  const lo = el.querySelector(".dr-lo");
+  const hi = el.querySelector(".dr-hi");
+  const fill = el.querySelector(".dr-fill");
+  const ticksEl = field.querySelector(".dr-ticks");
+  const min = parseInt(lo.min), max = parseInt(lo.max);
+
+  ticksEl.innerHTML = "";
+  for (let v = min; v <= max; v++){
+    const span = document.createElement("span");
+    span.textContent = v;
+    span.dataset.v = v;
+    ticksEl.appendChild(span);
+  }
+  const tickEls = ticksEl.querySelectorAll("span");
+
+  function update(){
+    let a = parseInt(lo.value), b = parseInt(hi.value);
+    if (a > b){ [a, b] = [b, a]; lo.value = a; hi.value = b; }
+    const pctLo = ((a - min) / (max - min)) * 100;
+    const pctHi = ((b - min) / (max - min)) * 100;
+    fill.style.left = pctLo + "%";
+    fill.style.width = (pctHi - pctLo) + "%";
+    tickEls.forEach(s => {
+      const v = parseInt(s.dataset.v);
+      s.classList.toggle("active", v >= a && v <= b);
+    });
+  }
+  lo.addEventListener("input", update);
+  hi.addEventListener("input", update);
+  update();
+}
+function dualRangeValue(containerId){
+  const el = document.getElementById(containerId);
+  return [parseInt(el.querySelector(".dr-lo").value), parseInt(el.querySelector(".dr-hi").value)];
+}
+setupDualRange("longRange");
+setupDualRange("sillRange");
+
+// ---- PROFILE MODE ----
+let likedItems = [];
+let selectedAccords = [];
+
+function updateProfGoBtn(){
+  document.getElementById("profGoBtn").disabled = likedItems.length === 0 && selectedAccords.length === 0;
+}
+
+function syncGroupHeader(groupEl){
+  const toggles = groupEl.querySelectorAll(".accord-toggle");
+  const allOn = Array.from(toggles).every(t => t.classList.contains("on"));
+  groupEl.querySelector(".group-toggle-all").classList.toggle("all-on", allOn);
+}
+
+fetch("/api/accords").then(r => r.json()).then(groups => {
+  document.getElementById("accordChoices").innerHTML = groups.map(g => `
+    <div class="accord-group" data-cluster="${g.cluster}">
+      <p class="tier-title group-toggle-all" data-cluster="${g.cluster}">
+        <span class="group-check">☐</span> ${g.label} <span class="count">${g.accords.length}</span>
+        <span class="select-all-hint">전체 선택</span>
+      </p>
+      <div class="chips-plain">
+        ${g.accords.map(a => `<span class="accord-toggle" data-accord="${a}"${accordTitleAttr(a)}>${a}</span>`).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("accordChoices").addEventListener("click", e => {
+    const header = e.target.closest(".group-toggle-all");
+    if (header){
+      const groupEl = header.closest(".accord-group");
+      const toggles = groupEl.querySelectorAll(".accord-toggle");
+      const allOn = Array.from(toggles).every(t => t.classList.contains("on"));
+      toggles.forEach(t => {
+        const a = t.dataset.accord;
+        if (allOn){
+          t.classList.remove("on");
+          selectedAccords = selectedAccords.filter(x => x !== a);
+        } else if (!t.classList.contains("on")){
+          t.classList.add("on");
+          selectedAccords.push(a);
+        }
+      });
+      syncGroupHeader(groupEl);
+      updateProfGoBtn();
+      return;
+    }
+    const el = e.target.closest(".accord-toggle");
+    if (!el) return;
+    const a = el.dataset.accord;
+    if (selectedAccords.includes(a)){
+      selectedAccords = selectedAccords.filter(x => x !== a);
+      el.classList.remove("on");
+    } else {
+      selectedAccords.push(a);
+      el.classList.add("on");
+    }
+    syncGroupHeader(el.closest(".accord-group"));
+    updateProfGoBtn();
+  });
+});
+
+setupAutocomplete(document.getElementById("profSearch"), document.getElementById("profSuggest"), (p) => {
+  if (likedItems.length >= 3 || likedItems.some(x => x.id === p.id)) return;
+  likedItems.push(p);
+  renderChips();
+  document.getElementById("profSearch").value = "";
+  updateProfGoBtn();
+});
+
+function renderChips(){
+  document.getElementById("likedChips").innerHTML = likedItems.map(p => `
+    <span class="chip">${p.title} · ${p.brand} <button data-id="${p.id}">✕</button></span>
+  `).join("");
+  document.querySelectorAll("#likedChips button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      likedItems = likedItems.filter(p => p.id !== parseInt(btn.dataset.id));
+      renderChips();
+      updateProfGoBtn();
+    });
+  });
+}
+
+document.getElementById("profGoBtn").addEventListener("click", async () => {
+  const body = {
+    likedIds: likedItems.map(p => p.id),
+    accords: selectedAccords,
+    longevity: dualRangeValue("longRange"),
+    sillage: dualRangeValue("sillRange"),
+    daynight: document.getElementById("daynight").value ? parseInt(document.getElementById("daynight").value) : null,
+    season: document.getElementById("season").value || null,
+    gender: document.getElementById("gender").value || null,
+    n: 5,
+    considerPopularity: document.getElementById("profPopToggle").checked,
+  };
+  const res = await fetch("/api/profile", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  const data = await res.json();
+  renderProfileResults(data);
+});
+
+function renderProfileResults(data){
+  const el = document.getElementById("profResults");
+  if (data.error){ el.innerHTML = `<p class="empty-state">${data.error}</p>`; return; }
+  if (!data.results.length){
+    const msg = data.candidateCount > 0
+      ? "조건에 맞는 향수는 있지만, 충분히 비슷한 향수는 없습니다."
+      : "조건에 맞는 후보가 없습니다.";
+    el.innerHTML = `<p class="empty-state">${msg}</p>`;
+    return;
+  }
+  const cardsHtml = data.results.map((r, i) => cardHtml(r, i,
+    `<span class="badge">지속력 ${r.longevity}</span><span class="badge">확산력 ${r.sillage}</span>`
+  )).join("");
+  el.innerHTML = `
+    <p class="hint">조건 필터 통과 후보: ${data.candidateCount}개</p>
+    <div class="cards">${cardsHtml}</div>
+    <div class="detail-stack"></div>`;
+}
+</script>
+</body>
+</html>

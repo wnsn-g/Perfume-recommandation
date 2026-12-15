@@ -1,0 +1,11 @@
+# 데이터셋은 비공개 (README 참고)
+*.csv
+!cluster_summary*.csv
+
+.claude/
+__pycache__/
+*.pyc
+~$*.pptx
+delete/
+naver_keys.py
+*.log
