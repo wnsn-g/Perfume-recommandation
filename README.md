@@ -10,6 +10,12 @@
 - **특징으로 찾기** — 좋아하는 향수 여러 개 + 선호 향 계열 + 지속력·확산력·낮/밤·성별·계절 조건으로 추천합니다.
 - **즐겨찾기** — 마음에 든 향수를 저장해 두고 이어서 탐색합니다.
 
+| 항목 | 내용 |
+|---|---|
+| 데이터 | 향수 32,545종 · accord 80종 · 노트 1,244종(위치별) |
+| 방법 | 콘텐츠 기반 필터링 · 코사인 유사도 · KNN 결측 보정 · K-Means · PCA |
+| 스택 | Python · Flask · pandas · scikit-learn · HTML/JS(단일 템플릿) |
+
 ## 추천 메커니즘
 
 ### 한눈에 보기
@@ -134,10 +140,18 @@ python app.py
 
 | 파일 | 역할 |
 |---|---|
-| `app.py` | Flask 백엔드. 유사도 계산과 추천 API |
-| `templates/sillage.html` | Sillage 프론트엔드 |
+| `app.py` | Flask 백엔드. 유사도 계산과 추천 API (`http://localhost:5055`) |
+| `templates/sillage.html` | Sillage 프론트엔드 (단일 템플릿) |
+| `assets/`, `docs/` | 화면 배경 이미지, README용 스크린샷 |
 | `recommend_demo.py` | 아이템 기반 추천 스크립트 버전 |
 | `recommend_profile.py` | 프로필 기반 추천 스크립트 버전 |
 | `accord_descriptions.py`, `note_descriptions.py` | accord·노트 한 줄 설명(툴팁) |
+| `rebuild_recommendation_data.sh` | 추천에 필요한 특징 행렬을 한 번에 다시 만드는 스크립트 |
+| 파이프라인 스크립트 | 위 [데이터 파이프라인](#데이터-파이프라인) 참고 |
+| `merge_price.py` | (선택) 외부 데이터셋에서 가격 정보 병합 |
+| `cluster_pca80.py` | (비교 실험) PCA 80차원 공간에서의 군집화 — 최종은 accord 기반 `cluster_final.py` |
+| `cluster_summary*.csv`, `perfume_clusters*.png` | 군집화 결과 요약과 시각화 |
 | `plan.md` | 기획 배경, 설계, 실측 결과 |
+| `colab.md` | Google Colab에서 실행하는 방법 |
+| `SILLAGE_UI_VERIFICATION.md` | 웹 UI 구현·검증 기록 |
 | `*.pptx` | 기획·중간·최종 발표자료 |
